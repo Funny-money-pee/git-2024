@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f6f3e9">
+<meta name="description" content="沿着一条哲学时间轴，同时阅读哲学、政治哲学、历史、文学与音乐。">
+<title>SAPIENTIA · 西方哲学、政治哲学与世界文学史、音乐史</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="atlas.css">
+<script defer src="content.js"></script>
+<script defer src="atlas.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="svg-defs">
+ <defs>
+  <filter id="fibre" x="0" y="0" width="100%" height="100%">
+   <feTurbulence type="fractalNoise" baseFrequency=".87" numOctaves="3" stitchTiles="stitch" result="noise"/>
+   <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <symbol id="logo" viewBox="0 0 52 49">
+   <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 42Q13 35 3 38V15Q18 16.5 26 26Q34 16.5 49 15V38Q39 35 26 42Z" stroke-width="1.6"/>
+    <path d="M26 41V13M7 34Q20 33 26 41Q35 33 45 34M7 30Q19 29 26 37Q33 29 45 30M26 32Q20 21 8 20M26 32Q32 21 44 20M26 24Q28 17 35 12M26 24Q24 17 17 12" stroke-width="1.2"/>
+    <g fill="currentColor" stroke-width=".4">
+     <path d="M26 14Q20 8 26 1Q32 8 26 14M32 15Q31 8 41 6Q40 14 32 15M20 15Q21 8 11 6Q12 14 20 15"/>
+    </g>
+    <path d="M.8 41Q15 39 26 45Q37 39 51 41"/>
+   </g>
+  </symbol>
+ </defs>
+</svg>
+<div class="paper" aria-hidden="true"><svg width="100%" height="100%"><rect x="0" y="0" width="100%" height="100%" filter="url(#fibre)"/></svg></div>
+<div id="app">
+ <header class="mast"><div class="mastin">
+  <button class="signature" id="home" aria-label="SAPIENTIA，回到起点，米利都的泰勒斯"><svg aria-hidden="true"><use href="#logo"/></svg><h1 lang="la">SAPIENTIA</h1></button>
+  <span class="dedication">西方哲学、政治哲学与世界文学史、音乐史</span>
+  <nav class="utilities" aria-label="阅读工具">
+   <button id="search" aria-label="查找人物、作品、事件或概念"><i data-ic="search"></i><span>查找</span><kbd>/</kbd></button>
+   <button id="catalog"><i data-ic="list"></i><span>目录</span></button>
+   <button id="books"><i data-ic="book"></i><span>书目</span></button>
+   <button id="guide" aria-label="阅读说明" title="阅读说明"><i data-ic="help"></i></button>
+  </nav>
+ </div></header>
+ <div class="bar-eras"><nav id="eras" class="eras" aria-label="各时代，按起始年代先后排列"></nav></div>
+ <main>
+  <div class="board-wrap">
+   <section id="board" aria-label="横向西方哲学时间轴，点按思想家即可展开五条分支">
+    <svg id="tree" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    <section id="branches" aria-label="与当前思想相连的五个阅读入口"></section>
+    <nav class="axis" aria-label="哲学主轴" id="axis">
+     <div class="ruler" id="ruler"></div>
+     <div class="knots" id="knots"></div>
+     <button id="prev" class="dir" aria-label="上一个思想节点"><i data-ic="left"></i></button>
+     <button id="next" class="dir" aria-label="下一个思想节点"><i data-ic="right"></i></button>
+    </nav>
+    <p class="sr" aria-live="polite" id="say"></p>
+   </section>
+  </div>
+  <footer>
+   <div class="footin">
+    <button id="counter" aria-label="打开完整时间目录"></button>
+    <button id="thread"></button>
+    <div class="hint"><i data-ic="pointer"></i><span>点选年代，展开枝叶</span><kbd>←</kbd><kbd>→</kbd><span>漫游</span></div>
+   </div>
+  </footer>
+ </main>
+</div>
+<dialog id="reader" aria-label="分支阅读">
+ <div id="readerWall" aria-hidden="true"></div>
+ <div class="reading">
+  <div class="folio-head">
+   <button data-action="close" class="back"><i data-ic="left"></i><span>时间轴</span></button>
+   <nav id="modes" aria-label="切换阅读分支"></nav>
+   <button aria-label="关闭阅读" class="round x" data-action="close"><i data-ic="x"></i></button>
+  </div>
+  <div class="sheet" id="sheet">
+   <aside id="visual"></aside>
+   <article id="article"></article>
+  </div>
+  <div id="audioDock" hidden>
+   <button id="dockToggle" aria-label="暂停音乐"></button>
+   <button id="dockInfo" aria-label="返回音乐播放器"><i data-ic="m"></i><span></span></button>
+   <button id="dockStop" aria-label="停止伴听">停止伴听<i data-ic="x"></i></button>
+  </div>
+  <div id="carryMusic" hidden></div>
+  <div class="leaf-foot"><button id="rPrev"></button><button id="rPos" aria-label="打开阅读目录"></button><button id="rNext"></button></div>
+ </div>
+</dialog>
+<dialog id="library" aria-labelledby="libTitle">
+ <div class="lib-head"><h2 id="libTitle">目录</h2><button aria-label="关闭" class="round x" data-action="close"><i data-ic="x"></i></button></div>
+ <nav id="libTabs" hidden aria-label="目录分类"></nav>
+ <div class="libFind" hidden><i data-ic="search"></i><input type="search" id="q" autocomplete="off" spellcheck="false" placeholder="思想家、作品、事件、概念或年代" aria-label="检索全部内容"><span id="resultCount" aria-live="polite"></span></div>
+ <div id="shelves"></div>
+</dialog>
+<dialog id="lightbox" aria-label="查看图版">
+ <button class="round x" data-action="close" aria-label="关闭大图"><i data-ic="x"></i></button>
+ <figure id="artwork"></figure>
+</dialog>
+<noscript>请允许本页运行 JavaScript 来展开时间轴。</noscript>
+</body>
+</html>
