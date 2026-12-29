@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动效实验室 · UI Motion</title>
+<style>
+:root {
+  --ink: #122f2b; --muted: #526965; --line: #dce3df; --paper: #f5f6f2;
+  --leaf: #006e57; --mint: #e2f4ed; --orange: #f27540; --ease: cubic-bezier(.22,1,.36,1);
+  --duration: 360ms; --pad: clamp(17px, 2.2vw, 28px);
+  color: var(--ink); background: var(--paper); font: 15px/1.55 system-ui, sans-serif;
+}
+* {box-sizing: border-box}
+body,h1,h2,h3,p,ol {margin: 0}
+button,input,textarea {font: inherit; color: inherit}
+button {cursor: pointer; background: none; border: none; padding: 0; touch-action: manipulation}
+button:disabled {cursor: default; opacity: .28}
+button:focus-visible,input:focus-visible,textarea:focus-visible {outline: 3px solid #bd5019; outline-offset: 3px}
+button:not(:disabled):active {scale: .97}
+svg {display:block}
+.icon {width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round}
+.wrapper {width: min(1180px, 92%); margin: auto}
+header, .inline, .between, .preset, .toggle, li, .copy, .button, .track {display: flex; align-items: center; gap: 10px}
+.between, header {justify-content: space-between}
+header {padding: 30px 0 24px; flex-wrap:wrap}
+.brand {gap:14px}
+.brand svg {width: 45px; height: 45px}
+h1 {font-size: 24px; font-weight: 740; letter-spacing: .02em}
+.en {font: bold 10px/1.4 ui-monospace,monospace; color: var(--muted); letter-spacing: .18em}
+h2 {font-size:18px; letter-spacing: .025em}
+small,.sub {font-size:13px; color:var(--muted)}
+.toggle {font-size:14px; min-height:44px}
+.toggle i {background:#738581; width:44px; height:25px; border-radius:25px; display:grid; align-items:center; padding:3px}
+.toggle i::before {content:""; border-radius:50%; width:19px; height:19px; background:white; transition:transform 200ms cubic-bezier(.2,.9,.44,1.25)}
+.toggle[aria-checked=true] i {background:var(--leaf)}
+.toggle[aria-checked=true] i::before {transform:translateX(19px)}
+main {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr); gap:20px}
+.stage {display:grid; grid-template-rows: 1fr auto; gap:20px; min-width:0}
+.card,.art {background:white; border-radius:22px; border:1px solid var(--line); padding:var(--pad); min-width:0}
+.art {position:relative; overflow:hidden; border:0; padding:0; background:#1e584b; color:white; min-height:340px; isolation:isolate}
+#landscape {position:absolute; width:100%; height:100%; inset:0; z-index:-1}
+#lens {cursor:grab; touch-action:none; pointer-events:all}
+#lens:active,.handle:active {cursor:grabbing}
+.poster {position:absolute; top:11%; left:6%; pointer-events:none}
+.poster p {font: 600 11px/1.4 ui-monospace,monospace; letter-spacing:.22em; color:#d2f2df}
+.poster h2 {font: bold clamp(38px, 4.6vw, 64px)/1.4 'Songti SC','Noto Serif CJK SC',serif; margin-top:4px}
+.poster span {display:inline-block}
+.overlay {position:absolute; left:6%; right:6%; bottom:9%; font-size:13px; pointer-events:none}
+.button {border: 1px solid #ffffff82; background:#052922b5; border-radius:22px; min-height:42px; padding:0 16px; font-weight:600; pointer-events:auto}
+.button:hover {background:#092d23}
+.overlay #relocate {pointer-events:auto; min-height:42px; text-shadow:0 1px 3px #052923}
+.button:focus-visible {outline-color:#fff}
+.examples {display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); gap:20px; transition:grid-template-columns var(--duration) var(--ease)}
+.examples.expanded {grid-template-columns:minmax(0,.69fr) minmax(0,1.31fr)}
+.progress,.sort {display:flex; flex-direction:column; gap:13px}
+.ring {position:relative; width:144px; max-width:100%; margin:auto; aspect-ratio:1}
+.ring>svg {width:100%; transform:rotate(-90deg)}
+#arc {stroke-dasharray:100; stroke-dashoffset:32; transition:stroke-dashoffset var(--duration) var(--ease)}
+.readout {position:absolute; inset:0; display:flex; justify-content:center; align-items:center; font-variant-numeric:tabular-nums; font-size:clamp(28px,2.8vw,36px); line-height:1; font-weight:680; letter-spacing:-.04em}
+#digits {width:3ch; text-align:right; overflow:hidden; margin-left:-.35em}
+#digits span {display:inline-block}
+.readout b {font-size:.5em; margin: .5em 0 0 .12em}
+input[type=range] {margin:0; width:100%; height:30px; cursor:pointer; accent-color:var(--leaf)}
+.tool {display:grid; place-items:center; width:34px; height:34px; border-radius:9px; color:var(--muted)}
+.tool:not(:disabled):hover {background:var(--mint); color:var(--leaf)}
+.sort {position:relative}
+li small {display:none; font-variant-numeric:tabular-nums}
+.expanded li small {display:block}
+.tool[aria-disabled=true] {opacity:.35;cursor:default}
+.quiet #play,.quiet #replay {opacity:.8}
+@media(max-width:1100px) and (min-width:981px) { .expanded li span {gap:5px} }
+@media(max-width:460px) { .expanded li span {gap:5px} }
+
+.sort h2 {margin-right:auto}
+ol {list-style:none; padding:0; display:grid; gap:9px; margin:auto 0}
+li {min-width:0; min-height:56px; border-radius:13px; padding:6px 7px; border:1px solid var(--line); background:white; gap:2px; font-size:14px}
+li .handle {width:32px; height:40px; cursor:grab; touch-action:none; display:grid; place-items:center; color:var(--muted)}
+li span {display:flex; align-items:center; gap:9px; margin-right:auto; white-space:nowrap}
+li span::before {content:""; width:12px; height:12px; border-radius:50%; background:var(--color)}
+li.dragging {position:relative; z-index:1; border-color:var(--leaf); box-shadow:0 8px 24px #19453628; user-select:none}
+.sort .sub {font-size:12px}
+.editor {display:flex; flex-direction:column; justify-content:space-between; gap:18px}
+.text-btn {display:flex; align-items:center; gap:5px; font-size:13px; min-height:32px; color:var(--leaf)}
+.text-btn:hover {text-decoration:underline}
+.preset {background:#f2f5f2; border-radius:12px; padding:4px; gap:4px}
+.preset button {flex:1; min-height:36px; border-radius:9px; font-size:14px; font-weight:540}
+.preset button[aria-pressed=true] {background:white; color:var(--leaf); box-shadow:0 1px 5px #243f3624; font-weight:700}
+.plot {border-radius:15px; background:#eff5f1; padding:12px 16px}
+#graph {width:100%; overflow:visible}
+.knob {cursor:grab; touch-action:none}
+.knob:active {cursor:grabbing}
+.knob:hover .dot {stroke:var(--ink)}
+.nums {display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; font-variant-numeric:tabular-nums}
+.nums label {display:flex; align-items:center; justify-content:space-between; gap:6px; color:var(--muted)}
+.nums input {min-width:0; width:62%; border:1px solid #c4d1cb; border-radius:8px; padding:6px; color:var(--ink); font:14px ui-monospace,monospace}
+.params {display:flex; flex-direction:column; gap:7px}
+output {font:600 14px ui-monospace,monospace; color:var(--leaf)}
+.track {height:20px; position:relative; margin:0 9px}
+.track::before {content:""; width:100%; background:#e0e7e2; height:4px; border-radius:4px}
+#bead {position:absolute; left:100%; margin-left:-9px; width:18px; height:18px; border-radius:50%; background:var(--orange); border:2px solid var(--ink)}
+textarea {resize:none; display:block; width:100%; border:none; outline:none; border-radius:12px; background:#f1f5f2; color:#184f43; padding:14px; font:13px/1.7 ui-monospace,monospace}
+.copy {width:100%; background:var(--ink); min-height:48px; border-radius:13px; color:white; justify-content:center; font-weight:600; margin-top:12px}
+.copy:hover {background:#1d4b40}
+.copy.success {background:var(--leaf)}
+#feedback {color:#a23915; font-size:13px}
+#feedback:not(:empty) {margin-top:10px}
+footer {padding:24px 0; flex-wrap:wrap; font-size:13px; color:var(--muted)}
+a {color:inherit; text-underline-offset:3px}
+html.quiet *, html.quiet *::before {transition:none !important; animation:none !important}
+html.quiet button:active {scale:1}
+@media(max-width:1080px) {
+  .examples,.stage,main {gap:14px}
+  .examples .card {padding:17px}
+  li {padding:4px}
+  li .tool {width:30px}
+}
+@media(max-width:980px) {
+  .wrapper {width:min(720px,92%)}
+  main {grid-template-columns:1fr}
+  .editor {display:grid; grid-template-columns:1fr 1fr; align-items:center}
+  .editor>.between {grid-column:1/-1}
+  .preset {grid-column:1}
+  .plot {grid-column:1;grid-row:3/5}
+  .nums {grid-column:2;grid-row:2/4}
+  .params {grid-column:2;grid-row:4}
+  .export {grid-column:1/-1}
+  .export textarea {height:126px}
+}
+@media(max-width:620px) {
+  header {padding:16px 0}
+  h1 {font-size:20px}
+  .brand {gap:9px}
+  .brand svg {width:36px;height:36px}
+  .en {font-size:9px}
+  .toggle {gap:7px;font-size:13px}
+  .art {min-height:0;aspect-ratio:1.5}
+  .poster h2 {font-size:clamp(28px,8vw,42px)}
+  .poster p {font-size:9px}
+  .overlay {font-size:12px;bottom:7%}
+  .overlay .button {min-height:38px; padding:0 12px; gap:6px}
+  .examples,.examples.expanded {grid-template-columns:1fr}
+  .editor {display:flex;align-items:stretch;gap:14px}
+  .progress {display:grid; grid-template-columns:106px 1fr; gap:8px 18px; align-items:center}
+  .progress .ring {grid-column:1;grid-row:1/3}
+  .progress h2 {align-self:end}
+  .progress input {align-self:start}
+  .sort .tool {width:40px;height:40px}
+  li .handle {width:40px}
+  .editor textarea {height:152px}
+}
+@media(max-width:370px) {
+  .toggle {font-size:12px}
+  .progress {grid-template-columns:90px 1fr}
+  .readout {font-size:23px}
+  .nums label {gap:3px}
+  .nums input {width:60%;padding:5px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+    <symbol id="pages" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5q0-2-2-2H6Q3 3 3 6v7q0 2 2 2"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+  </defs>
+</svg>
+<div class="wrapper">
+  <header>
+    <div class="inline brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#113b33"/>
+        <path d="M8 31C24 31 17 15 34 15M10 37C29 37 21 21 40 21" fill="none" stroke="#bbf4d1" stroke-width="3.5"/>
+        <circle cx="14" cy="15" r="5" fill="#ff9965"/>
+      </svg>
+      <div><h1>动效实验室</h1><div class="en">UI MOTION LAB</div></div>
+    </div>
+    <button class="toggle" id="reduce" role="switch" aria-checked="false">减少动态<i></i></button>
+  </header>
+  <main>
+    <div class="stage">
+      <section class="art" aria-labelledby="title">
+        <svg id="landscape" viewBox="0 0 720 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".45">
+              <stop stop-color="#093c38"/><stop offset=".42" stop-color="#26705e"/><stop offset=".76" stop-color="#9ab694"/><stop offset="1" stop-color="#f7db9d"/>
+            </linearGradient>
+            <linearGradient id="hill" x2="0" y2="1">
+              <stop stop-color="#68b494"/><stop offset="1" stop-color="#11574f"/>
+            </linearGradient>
+            <linearGradient id="light" x2=".5" y2="1">
+              <stop stop-color="#137260"/><stop offset="1" stop-color="#052c2a"/>
+            </linearGradient>
+            <linearGradient id="rim" x2=".4" y2="1">
+              <stop stop-color="white" stop-opacity=".98"/><stop offset=".42" stop-color="white" stop-opacity=".12"/><stop offset=".8" stop-color="#eaffec" stop-opacity=".44"/><stop offset="1" stop-color="white" stop-opacity=".92"/>
+            </linearGradient>
+            <radialGradient id="glare" cx=".49" cy=".49" r=".52">
+              <stop offset=".72" stop-color="white" stop-opacity="0"/><stop offset=".9" stop-color="#012c29" stop-opacity=".2"/><stop offset="1" stop-color="#dcf6e5" stop-opacity=".55"/>
+            </radialGradient>
+            <clipPath id="glass"><circle r="71"/></clipPath>
+            <g id="view">
+              <rect width="720" height="360" fill="url(#sky)"/>
+              <g id="sun">
+                <circle cx="536" cy="106" r="51" fill="#ffe0a2"/>
+                <circle cx="536" cy="106" r="42" fill="#ffbe74"/>
+                <circle cx="536" cy="106" r="65" fill="none" stroke="#ffe0a2" stroke-opacity=".65"/>
+                <circle cx="536" cy="106" r="82" fill="none" stroke="#ffe0a2" stroke-opacity=".33"/>
+              </g>
+              <g id="ridges">
+                <path d="M0 182 Q127 126 236 180C384 254 403 54 567 146Q638 186 720 116V360H0Z" fill="url(#hill)"/>
+                <path d="M0 207C200 109 313 301 491 201S686 95 720 100V360H0Z" fill="#2b826b"/>
+                <path d="M0 170C180 179 188 286 367 264S556 99 720 157V360H0Z" fill="url(#light)"/>
+                <g id="lines" stroke="#95d0a1" fill="none" stroke-width="1"/>
+              </g>
+              <path d="M0 200C125 206 222 325 413 272S589 154 720 181V360H0Z" fill="#083f38"/>
+              <path d="M0 243C146 221 348 370 547 263Q641 214 720 228V360H0Z" fill="#062f2c"/>
+              <g id="front" fill="none" stroke="#4a9983" stroke-width=".8"/>
+            </g>
+          </defs>
+          <use href="#view"/>
+          <g id="lens" transform="translate(500 196)">
+            <circle cy="6" r="74" fill="#041b1d" opacity=".22"/>
+            <g clip-path="url(#glass)"><use href="#view" id="zoom" transform="scale(1.28) translate(-500 -196)"/></g>
+            <circle r="71" fill="url(#glare)" stroke="url(#rim)" stroke-width="3"/>
+            <path d="M-59 -28A65 65 0 0 1 32 -57" stroke="#fff" opacity=".86" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <div class="poster"><p>VOL. 01 &nbsp; / &nbsp; LANDSCAPE</p>
+          <h2 id="title" aria-label="山有回声"><span aria-hidden="true">山</span><span aria-hidden="true">有</span><span aria-hidden="true">回</span><span aria-hidden="true">声</span></h2>
+        </div>
+        <div class="between overlay">
+          <button class="button" id="replay"><svg class="icon" aria-hidden="true"><use href="#again"/></svg>重播入场</button>
+          <button id="relocate">移动镜片 ↗</button>
+        </div>
+      </section>
+      <div class="examples" id="examples">
+        <section class="card progress">
+          <h2>数值进度</h2>
+          <div class="ring" id="meter" role="progressbar" aria-label="示例进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="68">
+            <svg viewBox="0 0 150 150" aria-hidden="true" fill="none" stroke-width="10">
+              <circle cx="75" cy="75" r="64" stroke="#e8efeb"/>
+              <circle id="arc" cx="75" cy="75" r="64" stroke="#00765b" pathLength="100" stroke-linecap="round"/>
+            </svg>
+            <div class="readout" aria-hidden="true"><span id="digits">68</span><b>%</b></div>
+          </div>
+          <input type="range" aria-label="调整示例进度" min="0" max="100" value="68" id="percent">
+        </section>
+        <section class="card sort">
+          <div class="between"><h2>镜头排序</h2>
+            <button class="text-btn" id="expand" aria-expanded="false" aria-controls="order">展开</button>
+          </div>
+          <ol id="order" aria-label="镜头顺序"></ol>
+          <p class="sub" id="orderStatus" role="status">拖动左侧手柄或用箭头调整顺序</p>
+        </section>
+      </div>
+    </div>
+    <section class="card editor">
+      <div class="between"><h2>缓动曲线</h2>
+        <button id="reset" class="text-btn"><svg class="icon" aria-hidden="true"><use href="#again"/></svg>重置</button>
+      </div>
+      <div class="preset" role="group" aria-label="曲线预设">
+        <button aria-pressed="true">缓出</button><button aria-pressed="false">缓入</button>
+        <button aria-pressed="false">缓入缓出</button><button aria-pressed="false">匀速</button>
+      </div>
+      <div class="plot">
+        <svg viewBox="0 0 320 200" id="graph" aria-hidden="true">
+          <defs><pattern id="grid" width="18" height="17" patternUnits="userSpaceOnUse" x="16" y="15"><circle cx="2" cy="2" r="1.1" fill="#b1cbc0"/></pattern></defs>
+          <rect x="16" y="15" width="288" height="170" fill="url(#grid)"/>
+          <path d="M16 15V185H304" fill="none" stroke="#b1cbc0" stroke-width="1.2"/>
+          <path d="M16 185L304 15" stroke="#abc2b9" stroke-dasharray="3 5"/>
+          <path id="guides" stroke="#587d6f" stroke-width="1.5" fill="none"/>
+          <path id="curve" stroke="#006348" stroke-width="3.5" fill="none"/>
+          <g fill="#10392e"><circle cx="16" cy="185" r="4"/><circle cx="304" cy="15" r="4"/></g>
+          <g class="knob"><circle r="16" fill="transparent"/><circle class="dot" r="7" fill="#fa7842" stroke="white" stroke-width="2"/></g>
+          <g class="knob"><circle r="16" fill="transparent"/><circle class="dot" r="7" fill="#fa7842" stroke="white" stroke-width="2"/></g>
+          <circle id="marker" r="5" fill="#132f2b" visibility="hidden" pointer-events="none"/>
+        </svg>
+        <div class="between"><small>拖动橙点调节曲线</small><button id="play" class="text-btn">预览 ↗</button></div>
+        <div class="track"><i id="bead"></i></div>
+      </div>
+      <div class="nums">
+        <label>X₁ <input type="number" min="0" max="1" step=".01" aria-label="控制点一 X"></label>
+        <label>Y₁ <input type="number" min="0" max="1" step=".01" aria-label="控制点一 Y"></label>
+        <label>X₂ <input type="number" min="0" max="1" step=".01" aria-label="控制点二 X"></label>
+        <label>Y₂ <input type="number" min="0" max="1" step=".01" aria-label="控制点二 Y"></label>
+      </div>
+      <div class="params">
+        <div class="between"><label for="duration">动效时长</label><output for="duration" id="time"></output></div>
+        <input type="range" min="100" max="1200" step="20" value="360" id="duration">
+      </div>
+      <div class="export">
+        <textarea readonly rows="5" id="code" aria-label="可复制的 CSS 变量" spellcheck="false"></textarea>
+        <button class="copy" id="copy"><svg class="icon" aria-hidden="true"><use href="#pages"/></svg><span role="status">复制 CSS</span></button>
+        <p id="feedback" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <footer class="between"><span>原生 HTML、CSS 与 JavaScript 交互示例</span>
+    <a href="https://x.com/halfxai/status/2137719526162858209" target="_blank" rel="noopener noreferrer">灵感来源 · @halfxai ↗</a>
+  </footer>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const all = s => [...document.querySelectorAll(s)];
+const root = document.documentElement;
+const media = matchMedia("(prefers-reduced-motion: reduce)");
+let quiet = media.matches;
+const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
+const presets = [[.22, 1, .36, 1], [.55, 0, 1, .45], [.42, 0, .58, 1], [0, 0, 1, 1]];
+let points = [...presets[0]];
+const ease = () => "cubic-bezier(" + points.join(", ") + ")";
+const duration = () => Number($("#duration").value);
+function animate(el, frames, options = {}) {
+  el.getAnimations().forEach(a => a.cancel());
+  if (quiet) return;
+  return el.animate(frames, {duration: duration(), easing: ease(), ...options});
+}
+function svgPoint(svg, event) {
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+}
+
+// Moving lens, magnifying only the original vector illustration.
+function contour(group, count, d) {
+  for (let n = 0; n < count; n++) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("transform", "translate(0 " + n * 4 + ")");
+    path.setAttribute("opacity", .64 - n * .018);
+    $(group).append(path);
+  }
+}
+contour("#lines", 25, "M0 170C180 179 188 286 367 264S556 99 720 157");
+contour("#front", 27, "M0 243C146 221 348 370 547 263Q641 214 720 228");
+const scene = $("#landscape");
+const lens = $("#lens");
+function moveLens(x, y) {
+  const rect = scene.getBoundingClientRect();
+  const scale = Math.max(rect.width / 720, rect.height / 360);
+  const dx = Math.max(0, rect.width / scale / 2 - 74);
+  const dy = Math.max(0, rect.height / scale / 2 - 74);
+  x = clamp(x, 360 - dx, 360 + dx);
+  y = clamp(y, 180 - dy, 180 + dy);
+  lens.setAttribute("transform", "translate(" + x + " " + y + ")");
+  $("#zoom").setAttribute("transform", "scale(1.28) translate(" + -x + " " + -y + ")");
+}
+let alternate = false;
+function nextLens() {
+  alternate = !alternate;
+  moveLens(alternate ? 270 : 485, alternate ? 222 : 185);
+}
+$("#relocate").onclick = nextLens;
+function placeLens(e) {
+  const p = svgPoint(scene, e);
+  moveLens(p.x, p.y);
+}
+scene.onpointerdown = e => {
+  if (e.button || !e.isPrimary) return;
+  if (lens.contains(e.target)) lens.setPointerCapture(e.pointerId);
+  placeLens(e);
+};
+lens.onpointermove = e => { if (lens.hasPointerCapture(e.pointerId)) placeLens(e) };
+new ResizeObserver(() => moveLens(alternate ? 270 : 485, alternate ? 222 : 185)).observe(scene);
+function replay() {
+  all("#title span").forEach((letter, i) => animate(letter,
+    [{transform:"translateY(.45em)", opacity:0}, {transform:"none", opacity:1}],
+    {delay: i * 35, fill:"backwards"}));
+  animate($("#sun"), [{transform:"translateY(25px)"}, {transform:"none"}], {duration:duration() * 1.4});
+  animate($("#ridges"), [{transform:"translateY(12px)"}, {transform:"none"}], {duration:duration() * 1.65});
+}
+$("#replay").onclick = replay;
+
+// Render one accessible value. Only the glyphs that change slide in.
+let last = "";
+function updateProgress() {
+  const current = $("#percent").value;
+  $("#meter").setAttribute("aria-valuenow", current);
+  $("#arc").style.strokeDashoffset = 100 - Number(current);
+  $("#arc").style.visibility = current === "0" ? "hidden" : "visible";
+  const digits = $("#digits");
+  digits.replaceChildren();
+  [...current].forEach((digit, i) => {
+    const cell = document.createElement("span");
+    cell.textContent = digit;
+    digits.append(cell);
+    if (last && last.at(i - current.length) !== digit) {
+      const offset = Number(current) < Number(last) ? "-100%" : "100%";
+      animate(cell, [{transform:"translateY(" + offset + ")"}, {transform:"none"}]);
+    }
+  });
+  last = current;
+}
+$("#percent").oninput = updateProgress;
+
+// Sort a short local list. DOM order also determines keyboard order.
+const order = $("#order");
+const rows = () => [...order.children];
+const statusText = $("#orderStatus");
+let drag = null;
+function refreshRows(moved) {
+  rows().forEach((item, index) => {
+    item.querySelector(".up").setAttribute("aria-disabled", String(index === 0));
+    item.querySelector(".down").setAttribute("aria-disabled", String(index === rows().length - 1));
+  });
+  if (moved) statusText.textContent = moved.dataset.name + " 已移至第 " + (rows().indexOf(moved) + 1) + " 位，共 3 项";
+}
+function moveRow(item, index) {
+  const others = rows().filter(el => el !== item);
+  const before = rows().map(el => [el, el.getBoundingClientRect().top]);
+  const focused = document.activeElement;
+  order.insertBefore(item, others[index] || null);
+  if (item.contains(focused)) focused.focus({preventScroll:true});
+  for (const [el, oldTop] of before) {
+    if (el === drag?.item) continue;
+    const delta = oldTop - el.getBoundingClientRect().top;
+    if (delta) animate(el, [{transform:"translateY(" + delta + "px)"}, {transform:"none"}]);
+  }
+}
+function step(item, by) {
+  if (drag) return;
+  const from = rows().indexOf(item);
+  const to = clamp(from + by, 0, rows().length - 1);
+  if (from !== to) moveRow(item, to);
+  refreshRows(item);
+}
+function finishDrag(cancel) {
+  if (!drag) return;
+  const {item, start, id} = drag;
+  const from = item.getBoundingClientRect().top;
+  drag = null;
+  if (order.hasPointerCapture(id)) order.releasePointerCapture(id);
+  item.classList.remove("dragging");
+  item.style.transform = "";
+  if (cancel) moveRow(item, start);
+  const dy = from - item.getBoundingClientRect().top;
+  animate(item, [{transform:"translateY(" + dy + "px)"}, {transform:"none"}]);
+  refreshRows(item);
+  if (cancel) statusText.textContent = "已取消，顺序已恢复";
+}
+for (const [name, color, seconds] of [["日出","#e37a41","04"],["远山","#43927c","06"],["林间","#183f39","02"]]) {
+  const li = document.createElement("li");
+  li.dataset.name = name;
+  li.style.setProperty("--color", color);
+  li.innerHTML = '<div class="handle" aria-hidden="true"><svg class="icon" viewBox="0 0 20 20" stroke-width="3"><path d="M7 5h.1M13 5h.1M7 10h.1M13 10h.1M7 15h.1M13 15h.1"/></svg></div>' +
+    '<span>' + name + '<small>' + seconds + ' s</small></span>' +
+    '<button class="tool up" aria-label="上移' + name + '"><svg class="icon" aria-hidden="true"><use href="#up"/></svg></button>' +
+    '<button class="tool down" aria-label="下移' + name + '"><svg class="icon" aria-hidden="true"><use href="#down"/></svg></button>';
+  order.append(li);
+  li.querySelector(".up").onclick = () => step(li, -1);
+  li.querySelector(".down").onclick = () => step(li, 1);
+  li.querySelector(".handle").onpointerdown = e => {
+    if (drag || e.button || !e.isPrimary) return;
+    e.preventDefault();
+    for (const row of rows()) row.getAnimations().forEach(a => a.cancel());
+    const start = rows().indexOf(li);
+    const box = li.getBoundingClientRect();
+    drag = {item:li, start, id:e.pointerId, y:e.clientY, height:box.height + 9};
+    li.classList.add("dragging");
+    order.setPointerCapture(e.pointerId);
+  };
+}
+order.onpointermove = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const {item, start, y, height} = drag;
+  const dy = clamp(e.clientY - y, -start * height, (rows().length - 1 - start) * height);
+  const index = start + Math.round(dy / height);
+  if (index !== rows().indexOf(item)) moveRow(item, index);
+  item.style.transform = "translateY(" + (dy - (index - start) * height) + "px)";
+};
+order.onpointerup = e => {
+  if (e.pointerId === drag?.id) finishDrag(!order.contains(document.elementFromPoint(e.clientX, e.clientY)));
+};
+order.onpointercancel = order.onlostpointercapture = e => { if (drag?.id === e.pointerId) finishDrag(true) };
+window.addEventListener("keydown", e => { if (e.key === "Escape") finishDrag(true) });
+window.addEventListener("blur", () => finishDrag(true));
+$("#expand").onclick = () => {
+  const wide = $("#examples").classList.toggle("expanded");
+  $("#expand").setAttribute("aria-expanded", String(wide));
+  $("#expand").textContent = wide ? "收起" : "展开";
+};
+
+// CSS and the graph share the browser's computed animation progress.
+const knobs = all(".knob");
+const fields = all(".nums input");
+const marker = $("#marker");
+const code = $("#code");
+const copy = $("#copy");
+let resetCopyTimer, frame;
+function setCopy(label, ok = false) {
+  clearTimeout(resetCopyTimer);
+  copy.querySelector("span").textContent = label;
+  copy.classList.toggle("success", ok);
+  copy.querySelector("use").setAttribute("href", ok ? "#tick" : "#pages");
+}
+function draw(skipField = null) {
+  const [x1, y1, x2, y2] = points;
+  const a = [16 + x1 * 288, 185 - y1 * 170];
+  const b = [16 + x2 * 288, 185 - y2 * 170];
+  $("#curve").setAttribute("d", "M16 185C" + a + " " + b + " 304 15");
+  $("#guides").setAttribute("d", "M16 185L" + a + "M304 15L" + b);
+  [a,b].forEach((p, i) => knobs[i].setAttribute("transform", "translate(" + p + ")"));
+  fields.forEach((el, i) => { if (el !== skipField) el.value = points[i].toFixed(2) });
+  all(".preset button").forEach((button, i) => button.setAttribute("aria-pressed", String(presets[i].every((v, j) => v === points[j]))));
+  root.style.setProperty("--duration", duration() + "ms");
+  root.style.setProperty("--ease", ease());
+  $("#time").textContent = duration() + " ms";
+  code.value = ":root {\n  --duration: " + duration() + "ms;\n  --ease: " + ease() + ";\n}";
+  if (!copy.disabled) setCopy("复制 CSS");
+  $("#feedback").textContent = "";
+  cancelAnimationFrame(frame);
+  $("#bead").getAnimations().forEach(a => a.cancel());
+  marker.setAttribute("visibility", "hidden");
+}
+function preview() {
+  cancelAnimationFrame(frame);
+  const run = animate($("#bead"), [{left:"0%"}, {left:"100%"}]);
+  if (!run) return;
+  function show() {
+    if (run.playState === "finished" || run.playState === "idle") {
+      marker.setAttribute("visibility", "hidden");
+      return;
+    }
+    const t = run.effect.getComputedTiming();
+    marker.setAttribute("visibility", "visible");
+    marker.setAttribute("cx", 16 + 288 * clamp(t.localTime / t.duration));
+    marker.setAttribute("cy", 185 - 170 * t.progress);
+    frame = requestAnimationFrame(show);
+  }
+  frame = requestAnimationFrame(show);
+}
+knobs.forEach((knob, i) => {
+  knob.onpointerdown = e => {
+    if (e.isPrimary && !e.button) knob.setPointerCapture(e.pointerId);
+  };
+  knob.onpointermove = e => {
+    if (!knob.hasPointerCapture(e.pointerId)) return;
+    const p = svgPoint($("#graph"), e);
+    points[i * 2] = +clamp((p.x - 16) / 288).toFixed(2);
+    points[i * 2 + 1] = +clamp((185 - p.y) / 170).toFixed(2);
+    draw();
+  };
+  knob.onpointerup = preview;
+});
+fields.forEach((el, i) => {
+  el.oninput = () => {
+    if (!Number.isFinite(el.valueAsNumber)) return;
+    points[i] = +clamp(el.valueAsNumber).toFixed(2);
+    draw(el);
+  };
+  el.onblur = () => { el.value = points[i].toFixed(2) };
+  el.onchange = preview;
+});
+all(".preset button").forEach((btn, i) => {
+  btn.onclick = () => { points = [...presets[i]]; draw(); preview() };
+});
+$("#reset").onclick = () => { points = [...presets[0]]; $("#duration").value = 360; draw(); preview() };
+$("#play").onclick = preview;
+$("#duration").oninput = () => draw();
+$("#duration").onchange = preview;
+copy.onclick = async () => {
+  if (copy.disabled) return;
+  copy.disabled = true;
+  const snapshot = code.value;
+  setCopy("正在复制…");
+  $("#feedback").textContent = "";
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    if (snapshot === code.value) {
+      setCopy("已复制", true);
+      resetCopyTimer = setTimeout(() => setCopy("复制 CSS"), 1800);
+    } else {
+      setCopy("复制 CSS");
+      $("#feedback").textContent = "已复制之前的参数。参数已更新，可重新复制。";
+    }
+  } catch {
+    setCopy("重试复制");
+    $("#feedback").textContent = "浏览器未允许写入剪贴板，请手动复制上方选中的代码。";
+    code.focus();
+    code.select();
+  } finally {
+    copy.disabled = false;
+  }
+};
+function setQuiet(value) {
+  quiet = value;
+  root.classList.toggle("quiet", quiet);
+  $("#reduce").setAttribute("aria-checked", String(quiet));
+  $("#replay").disabled = $("#play").disabled = quiet;
+  if (quiet) {
+    cancelAnimationFrame(frame);
+    marker.setAttribute("visibility", "hidden");
+    document.getAnimations().forEach(a => a.cancel());
+  }
+}
+$("#reduce").onclick = () => setQuiet(!quiet);
+media.addEventListener("change", e => setQuiet(e.matches));
+setQuiet(quiet);
+refreshRows();
+updateProgress();
+draw();
+</script>
+</body>
+</html>
